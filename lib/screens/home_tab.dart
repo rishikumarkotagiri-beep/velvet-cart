@@ -390,6 +390,7 @@ class _HomeTabState extends State<HomeTab> {
                       storeName: st.name,
                       initialUrl: st.url,
                       palette: p,
+                      state: widget.state,
                     ),
                   ),
                 ),
@@ -533,6 +534,7 @@ class _ProductRowCard extends StatelessWidget {
         children: [
           ProductHeroAvatar(
             emoji: product.emoji,
+            imageUrl: product.imageUrl,
             accentHex: product.accentHex,
             size: 66,
             discountPercent: product.discountPercent,

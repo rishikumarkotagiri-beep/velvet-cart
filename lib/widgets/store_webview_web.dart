@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../data/catalog_data.dart';
+import '../services/app_state.dart';
 import '../theme/velvet_theme.dart';
 import 'velvet_components.dart';
 
@@ -10,6 +11,7 @@ Widget buildStoreBrowserView({
   required String storeName,
   required String initialUrl,
   required VelvetPalette palette,
+  AppState? state,
 }) {
   return _WebStoreAssistantView(
     storeName: storeName,

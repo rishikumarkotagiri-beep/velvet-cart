@@ -94,4 +94,29 @@ void main() {
     expect(alert.targetPrice, 38000);
     expect(state.alerts.any((a) => a.id == alert.id), true);
   });
+
+  test('UrlAnalyzerService extracts exact Amazon price/MRP and decodes HTML entities', () {
+    const sampleHtml = '''
+      <html>
+        <head>
+          <title>SOLARA Air Fryer For Home 4.5L, Roast &amp; Bake : Amazon.in: Home &amp; Kitchen</title>
+          <meta property="og:image" content="https://m.media-amazon.com/images/I/test.jpg" />
+        </head>
+        <body>
+          <div>FREE delivery on orders over ₹499. Save ₹500 with bank offer!</div>
+          <div id="corePriceDisplay_desktop_feature_div">
+            <span class="priceToPay"><span class="a-price-whole">3,999</span></span>
+            <span class="basisPrice"><span class="a-text-price"><span class="a-offscreen">₹9,999</span></span></span>
+          </div>
+        </body>
+      </html>
+    ''';
+
+    final meta = UrlAnalyzerService.extractMetaFromHtml(sampleHtml);
+    expect(meta.title, 'SOLARA Air Fryer For Home 4.5L, Roast & Bake');
+    expect(meta.price, 3999);
+    expect(meta.mrp, 9999);
+    expect(meta.imageUrl, 'https://m.media-amazon.com/images/I/test.jpg');
+  });
 }
+

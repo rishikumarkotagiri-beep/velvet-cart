@@ -86,6 +86,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   children: [
                     ProductHeroAvatar(
                       emoji: prod.emoji,
+                      imageUrl: prod.imageUrl,
                       accentHex: prod.accentHex,
                       size: 76,
                       discountPercent: prod.discountPercent,
@@ -482,6 +483,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                   storeName: offer.storeName,
                                   initialUrl: offer.productUrl,
                                   palette: p,
+                                  state: widget.state,
                                 ),
                               ),
                             );
@@ -534,6 +536,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         children: [
                           ProductHeroAvatar(
                             emoji: l.emoji,
+                            imageUrl: l.imageUrl,
                             accentHex: l.accentHex,
                             size: 54,
                             discountPercent: l.discountPercent,

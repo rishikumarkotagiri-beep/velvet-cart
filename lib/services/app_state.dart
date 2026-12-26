@@ -263,8 +263,20 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<ProductItem> analyzeProductInput(String input) async {
-    final product = await UrlAnalyzerService.analyzeLinkOrQuery(input);
+  Future<ProductItem> analyzeProductInput(
+    String input, {
+    String? domTitle,
+    double? domPrice,
+    double? domMrp,
+    String? domImageUrl,
+  }) async {
+    final product = await UrlAnalyzerService.analyzeLinkOrQuery(
+      input,
+      domTitle: domTitle,
+      domPrice: domPrice,
+      domMrp: domMrp,
+      domImageUrl: domImageUrl,
+    );
     final idx = _products.indexWhere((p) => p.id == product.id);
     if (idx == -1) {
       _products.insert(0, product);

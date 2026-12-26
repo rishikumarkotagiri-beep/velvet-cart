@@ -174,6 +174,7 @@ class ProductItem {
   final String brand;
   final String category;
   final String emoji;
+  final String? imageUrl;
   final int accentHex;
   final double currentBestPrice;
   final double lowestEverPrice;
@@ -197,6 +198,7 @@ class ProductItem {
     required this.brand,
     required this.category,
     required this.emoji,
+    this.imageUrl,
     required this.accentHex,
     required this.currentBestPrice,
     required this.lowestEverPrice,

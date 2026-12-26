@@ -159,6 +159,7 @@ class _CompareTabState extends State<CompareTab> {
               children: [
                 ProductHeroAvatar(
                   emoji: prod.emoji,
+                  imageUrl: prod.imageUrl,
                   accentHex: prod.accentHex,
                   size: 62,
                   discountPercent: prod.discountPercent,

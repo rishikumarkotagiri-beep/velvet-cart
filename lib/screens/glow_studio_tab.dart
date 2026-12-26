@@ -336,6 +336,7 @@ class _GlowStudioTabState extends State<GlowStudioTab> {
                             initialUrl:
                                 'https://www.google.com/search?q=${Uri.encodeComponent('${d.dupeBrand} ${d.dupeName} ${d.bestStore}')}',
                             palette: p,
+                            state: widget.state,
                           ),
                         ),
                       );
@@ -600,6 +601,7 @@ class _GlowStudioTabState extends State<GlowStudioTab> {
               children: [
                 ProductHeroAvatar(
                     emoji: prod.emoji,
+                    imageUrl: prod.imageUrl,
                     accentHex: prod.accentHex,
                     size: 58),
                 const SizedBox(width: 12),

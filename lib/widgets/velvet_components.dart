@@ -249,6 +249,7 @@ class StoreChip extends StatelessWidget {
 
 class ProductHeroAvatar extends StatelessWidget {
   final String emoji;
+  final String? imageUrl;
   final int accentHex;
   final double size;
   final int? discountPercent;
@@ -256,6 +257,7 @@ class ProductHeroAvatar extends StatelessWidget {
   const ProductHeroAvatar({
     super.key,
     required this.emoji,
+    this.imageUrl,
     required this.accentHex,
     this.size = 68,
     this.discountPercent,
@@ -264,6 +266,7 @@ class ProductHeroAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Color(accentHex);
+    final hasImage = imageUrl != null && imageUrl!.trim().isNotEmpty;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -283,10 +286,24 @@ class ProductHeroAvatar extends StatelessWidget {
             border: Border.all(color: c.withValues(alpha: 0.22)),
           ),
           alignment: Alignment.center,
-          child: Text(
-            emoji,
-            style: TextStyle(fontSize: size * 0.46),
-          ),
+          child: hasImage
+              ? ClipRRect(
+                  borderRadius: BorderRadius.circular(size * 0.26),
+                  child: Image.network(
+                    imageUrl!,
+                    width: size,
+                    height: size,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => Text(
+                      emoji,
+                      style: TextStyle(fontSize: size * 0.46),
+                    ),
+                  ),
+                )
+              : Text(
+                  emoji,
+                  style: TextStyle(fontSize: size * 0.46),
+                ),
         ),
         if (discountPercent != null && discountPercent! > 0)
           Positioned(
