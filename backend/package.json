@@ -1,0 +1,14 @@
+{
+  "name": "velvetcart-backend",
+  "version": "1.0.0",
+  "description": "VelvetCart REST API backend for auth, price tracking, coupons, beauty dupes, and URL analysis",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test server.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  }
+}
