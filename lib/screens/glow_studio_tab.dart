@@ -97,19 +97,19 @@ class _GlowStudioTabState extends State<GlowStudioTab> {
         Row(
           children: [
             _StudioPill(
-              label: '💄 Beauty Dupes',
+              label: 'Beauty Dupes',
               active: _subTab == 0,
               onTap: () => setState(() => _subTab = 0),
             ),
             const SizedBox(width: 8),
             _StudioPill(
-              label: '🏷️ Auto-Coupons',
+              label: 'Auto-Coupons',
               active: _subTab == 1,
               onTap: () => setState(() => _subTab = 1),
             ),
             const SizedBox(width: 8),
             _StudioPill(
-              label: '🪞 Look-Alikes',
+              label: 'Look-Alikes',
               active: _subTab == 2,
               onTap: () => setState(() => _subTab = 2),
             ),
@@ -602,6 +602,7 @@ class _GlowStudioTabState extends State<GlowStudioTab> {
                 ProductHeroAvatar(
                     emoji: prod.emoji,
                     imageUrl: prod.imageUrl,
+                    category: prod.category,
                     accentHex: prod.accentHex,
                     size: 58),
                 const SizedBox(width: 12),

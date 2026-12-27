@@ -25,6 +25,7 @@ class AppState extends ChangeNotifier {
   Set<String> _savedDupeIds = {};
   Set<String> _saleReminders = {};
   String? _pendingSharedUrl;
+  String _activeSearchQuery = '';
   int _selectedNavIndex = 0;
 
   bool get isInitialized => _initialized;
@@ -34,6 +35,7 @@ class AppState extends ChangeNotifier {
   String get apiBaseUrl => _apiBaseUrl;
   int get selectedNavIndex => _selectedNavIndex;
   String? get pendingSharedUrl => _pendingSharedUrl;
+  String get activeSearchQuery => _activeSearchQuery;
 
   VelvetPalette get palette =>
       VelvetPalette.fromKey(_currentUser?.themeKey ?? 'roseChampagne');
@@ -67,7 +69,6 @@ class AppState extends ChangeNotifier {
   Future<void> init() async {
     if (_initialized) return;
     await _storage.init();
-    await _auth.ensureDemoUserExists();
     _seenOnboarding = await _storage.hasSeenOnboarding();
     _apiBaseUrl = await _storage.getApiBaseUrl();
 
@@ -85,6 +86,12 @@ class AppState extends ChangeNotifier {
 
   void setNavIndex(int index) {
     _selectedNavIndex = index;
+    notifyListeners();
+  }
+
+  void openSearchInCompare(String query) {
+    _activeSearchQuery = query.trim();
+    _selectedNavIndex = 1;
     notifyListeners();
   }
 
@@ -115,7 +122,7 @@ class AppState extends ChangeNotifier {
     required String password,
     String phone = '',
     String styleVibe = 'Soft Glam & Chic',
-    String avatarEmoji = '🎀',
+    String avatarEmoji = 'V',
   }) async {
     final res = await _auth.signUp(
       name: name,
@@ -133,8 +140,8 @@ class AppState extends ChangeNotifier {
     return res;
   }
 
-  Future<AuthResult> signInDemo() async {
-    final res = await _auth.signInDemo();
+  Future<AuthResult> signInAsGuest() async {
+    final res = await _auth.signInAsGuest();
     if (res.success && res.user != null) {
       _currentUser = res.user;
       await _loadUserData(res.user!.id);

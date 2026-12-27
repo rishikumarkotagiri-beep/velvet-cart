@@ -306,19 +306,19 @@ class _SpendPlanTabState extends State<SpendPlanTab> {
         Row(
           children: [
             _SubTabChip(
-              label: '💳 Spend Lens',
+              label: 'Spend Lens',
               active: _subTab == 0,
               onTap: () => setState(() => _subTab = 0),
             ),
             const SizedBox(width: 8),
             _SubTabChip(
-              label: '👗 Outfit Board',
+              label: 'Outfit Board',
               active: _subTab == 1,
               onTap: () => setState(() => _subTab = 1),
             ),
             const SizedBox(width: 8),
             _SubTabChip(
-              label: '📅 Sale Drops',
+              label: 'Sale Drops',
               active: _subTab == 2,
               onTap: () => setState(() => _subTab = 2),
             ),

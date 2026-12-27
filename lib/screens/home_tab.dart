@@ -21,14 +21,14 @@ class _HomeTabState extends State<HomeTab> {
   bool _analyzing = false;
 
   final List<_QuickStore> _stores = const [
-    _QuickStore('Nykaa', '💄', 0xFFFC2779, 'https://www.nykaa.com'),
-    _QuickStore('Myntra', '👗', 0xFFFF3F6C, 'https://www.myntra.com'),
-    _QuickStore('Tira', '✨', 0xFF9333EA, 'https://www.tirabeauty.com'),
-    _QuickStore('Ajio', '👜', 0xFF2C4152, 'https://www.ajio.com'),
-    _QuickStore('Amazon', '🛍️', 0xFFFF9900, 'https://www.amazon.in'),
-    _QuickStore('Flipkart', '⚡', 0xFF2874F0, 'https://www.flipkart.com'),
-    _QuickStore('Purplle', '🌸', 0xFF7E22CE, 'https://www.purplle.com'),
-    _QuickStore('Meesho', '🪷', 0xFFF43397, 'https://www.meesho.com'),
+    _QuickStore('Nykaa', 'N', 0xFFFC2779, 'https://www.nykaa.com'),
+    _QuickStore('Myntra', 'M', 0xFFFF3F6C, 'https://www.myntra.com'),
+    _QuickStore('Tira', 'T', 0xFF9333EA, 'https://www.tirabeauty.com'),
+    _QuickStore('Ajio', 'A', 0xFF2C4152, 'https://www.ajio.com'),
+    _QuickStore('Amazon', 'a', 0xFFFF9900, 'https://www.amazon.in'),
+    _QuickStore('Flipkart', 'F', 0xFF2874F0, 'https://www.flipkart.com'),
+    _QuickStore('Purplle', 'P', 0xFF7E22CE, 'https://www.purplle.com'),
+    _QuickStore('Meesho', 'm', 0xFFF43397, 'https://www.meesho.com'),
   ];
 
   @override
@@ -37,27 +37,35 @@ class _HomeTabState extends State<HomeTab> {
     super.dispose();
   }
 
-  Future<void> _analyzeInput([String? customText]) async {
+  Future<void> _analyzeOrSearch([String? customText]) async {
     final text = (customText ?? _linkCtrl.text).trim();
     if (text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-              'Paste a Nykaa/Myntra/Amazon link or type a product name first ✨'),
+          content: Text('Search a product name or paste a store link'),
         ),
       );
       return;
     }
-    setState(() => _analyzing = true);
-    final prod = await widget.state.analyzeProductInput(text);
-    if (!mounted) return;
-    setState(() => _analyzing = false);
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ProductDetailScreen(state: widget.state, product: prod),
-      ),
-    );
+
+    // If URL, open ProductDetailScreen directly with scraped price & comparison
+    if (RegExp(r'https?://\S+').hasMatch(text)) {
+      setState(() => _analyzing = true);
+      final prod = await widget.state.analyzeProductInput(text);
+      if (!mounted) return;
+      setState(() => _analyzing = false);
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) =>
+              ProductDetailScreen(state: widget.state, product: prod),
+        ),
+      );
+      return;
+    }
+
+    // Otherwise open live multi-store search in Search & Compare tab
+    widget.state.openSearchInCompare(text);
   }
 
   Future<void> _pasteFromClipboard() async {
@@ -66,12 +74,12 @@ class _HomeTabState extends State<HomeTab> {
     if (txt.isEmpty) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Clipboard is empty right now.')),
+        const SnackBar(content: Text('Clipboard is empty.')),
       );
       return;
     }
     _linkCtrl.text = txt;
-    await _analyzeInput(txt);
+    await _analyzeOrSearch(txt);
   }
 
   @override
@@ -81,6 +89,9 @@ class _HomeTabState extends State<HomeTab> {
     final products = widget.state.products;
     final triggeredCount = widget.state.triggeredAlertCount;
     final jarProgress = widget.state.savingsJarProgress;
+    final initial = (user?.name.trim().isNotEmpty == true)
+        ? user!.name.trim()[0].toUpperCase()
+        : 'V';
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 110),
@@ -89,16 +100,20 @@ class _HomeTabState extends State<HomeTab> {
         Row(
           children: [
             Container(
-              width: 46,
-              height: 46,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
                 gradient: LinearGradient(colors: p.heroGradient),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(14),
               ),
               alignment: Alignment.center,
               child: Text(
-                user?.avatarEmoji ?? '🌸',
-                style: const TextStyle(fontSize: 22),
+                initial,
+                style: GoogleFonts.playfairDisplay(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -107,7 +122,7 @@ class _HomeTabState extends State<HomeTab> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Hey, ${user?.name.split(' ').first ?? 'Bestie'} ✨',
+                    'Hello, ${user?.name.split(' ').first ?? 'Shopper'}',
                     style: GoogleFonts.playfairDisplay(
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
@@ -162,21 +177,89 @@ class _HomeTabState extends State<HomeTab> {
         ),
         const SizedBox(height: 16),
 
-        // Hero Glow Savings Jar Card
+        // Universal Search & Link Bar
+        VelvetCard(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Search Products or Paste Store Link',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: p.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _linkCtrl,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (_) => _analyzeOrSearch(),
+                      decoration: InputDecoration(
+                        hintText: 'Search "air fryer", "ram", or paste URL',
+                        prefixIcon:
+                            Icon(Icons.search_rounded, color: p.primary),
+                        suffixIcon: IconButton(
+                          tooltip: 'Paste link',
+                          icon: const Icon(Icons.content_paste_go_rounded,
+                              size: 19),
+                          onPressed: _pasteFromClipboard,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  VelvetGradientButton(
+                    label: 'Search',
+                    palette: p,
+                    loading: _analyzing,
+                    onPressed: () => _analyzeOrSearch(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  ActionChip(
+                    label: const Text('Lipstick'),
+                    onPressed: () => _analyzeOrSearch('lipstick'),
+                  ),
+                  ActionChip(
+                    label: const Text('Air Fryer'),
+                    onPressed: () => _analyzeOrSearch('air fryer'),
+                  ),
+                  ActionChip(
+                    label: const Text('Satin Dress'),
+                    onPressed: () => _analyzeOrSearch('satin dress'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // Savings Progress Card
         Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: p.heroGradient,
             ),
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: p.primary.withValues(alpha: 0.28),
-                blurRadius: 24,
-                offset: const Offset(0, 12),
+                color: p.primary.withValues(alpha: 0.22),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
               ),
             ],
           ),
@@ -185,26 +268,18 @@ class _HomeTabState extends State<HomeTab> {
             children: [
               Row(
                 children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: const Text(
-                      '💎 GLOW SAVINGS JAR',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1,
-                      ),
+                  const Text(
+                    'TOTAL SAVINGS TRACKER',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.1,
                     ),
                   ),
                   const Spacer(),
                   Text(
-                    '${(jarProgress * 100).round()}% to goal',
+                    '${(jarProgress * 100).round()}% of goal',
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w700,
@@ -213,7 +288,7 @@ class _HomeTabState extends State<HomeTab> {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -224,13 +299,13 @@ class _HomeTabState extends State<HomeTab> {
                         Text(
                           AppState.formatInr(user?.totalSaved ?? 0),
                           style: GoogleFonts.plusJakartaSans(
-                            fontSize: 30,
+                            fontSize: 28,
                             fontWeight: FontWeight.w800,
                             color: Colors.white,
                           ),
                         ),
                         Text(
-                          'Saved toward ${user?.savingsGoalName ?? 'Dream Splurge'} (${AppState.formatInr(user?.savingsGoalAmount ?? 40000)})',
+                          'Goal: ${user?.savingsGoalName ?? 'Wishlist'} (${AppState.formatInr(user?.savingsGoalAmount ?? 25000)})',
                           style: const TextStyle(
                             color: Colors.white70,
                             fontSize: 12,
@@ -257,15 +332,16 @@ class _HomeTabState extends State<HomeTab> {
                         SnackBar(
                           content: Text(
                             dropped != null
-                                ? 'Price Drop! ${dropped.brand} hit ${AppState.formatInr(dropped.currentPrice)} 🔔'
-                                : 'All active alerts checked — prices are up to date!',
+                                ? 'Price Drop! ${dropped.brand} hit ${AppState.formatInr(dropped.currentPrice)}'
+                                : 'All active alerts checked — prices are up to date.',
                           ),
                         ),
                       );
                     },
                     child: const Text(
                       'Check Drops',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                      style:
+                          TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                     ),
                   ),
                 ],
@@ -275,7 +351,7 @@ class _HomeTabState extends State<HomeTab> {
                 borderRadius: BorderRadius.circular(999),
                 child: LinearProgressIndicator(
                   value: jarProgress,
-                  minHeight: 8,
+                  minHeight: 7,
                   backgroundColor: Colors.white.withValues(alpha: 0.22),
                   valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
                 ),
@@ -285,78 +361,12 @@ class _HomeTabState extends State<HomeTab> {
         ),
         const SizedBox(height: 18),
 
-        // Paste Product Link / Smart Search Bar
-        VelvetCard(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Paste Product Link or Search Any Item',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: p.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _linkCtrl,
-                      onSubmitted: (_) => _analyzeInput(),
-                      decoration: InputDecoration(
-                        hintText: 'https://nykaa.com/... or "Dyson"',
-                        prefixIcon: Icon(Icons.link_rounded, color: p.primary),
-                        suffixIcon: IconButton(
-                          tooltip: 'Paste from clipboard',
-                          icon: const Icon(Icons.content_paste_go_rounded,
-                              size: 19),
-                          onPressed: _pasteFromClipboard,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  VelvetGradientButton(
-                    label: 'Track',
-                    palette: p,
-                    loading: _analyzing,
-                    onPressed: () => _analyzeInput(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  ActionChip(
-                    label: const Text('💄 Pillow Talk'),
-                    onPressed: () => _analyzeInput('Charlotte Tilbury'),
-                  ),
-                  ActionChip(
-                    label: const Text('🥤 Stanley Fake Sale?'),
-                    onPressed: () => _analyzeInput('Stanley'),
-                  ),
-                  ActionChip(
-                    label: const Text('✨ COSRX Mucin'),
-                    onPressed: () => _analyzeInput('COSRX'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 18),
-
-        // Protected Shopping Browser Shortcuts
+        // Store Browser Shortcuts
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Shop with VelvetCart Guard',
+              'Shop Across Stores',
               style: GoogleFonts.playfairDisplay(
                 fontSize: 19,
                 fontWeight: FontWeight.w700,
@@ -364,7 +374,7 @@ class _HomeTabState extends State<HomeTab> {
               ),
             ),
             Text(
-              'Auto-Coupons Inside',
+              'Live Price Helper',
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
@@ -375,13 +385,14 @@ class _HomeTabState extends State<HomeTab> {
         ),
         const SizedBox(height: 10),
         SizedBox(
-          height: 94,
+          height: 92,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: _stores.length,
             separatorBuilder: (_, _) => const SizedBox(width: 10),
             itemBuilder: (ctx, idx) {
               final st = _stores[idx];
+              final brandColor = Color(st.colorHex);
               return GestureDetector(
                 onTap: () => Navigator.push(
                   context,
@@ -395,18 +406,18 @@ class _HomeTabState extends State<HomeTab> {
                   ),
                 ),
                 child: Container(
-                  width: 80,
+                  width: 78,
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: Color(st.colorHex).withValues(alpha: 0.25),
+                      color: brandColor.withValues(alpha: 0.22),
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: p.primary.withValues(alpha: 0.06),
-                        blurRadius: 12,
+                        color: p.primary.withValues(alpha: 0.05),
+                        blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
                     ],
@@ -414,8 +425,24 @@ class _HomeTabState extends State<HomeTab> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(st.emoji, style: const TextStyle(fontSize: 22)),
-                      const SizedBox(height: 4),
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: brandColor.withValues(alpha: 0.14),
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          st.monogram,
+                          style: GoogleFonts.playfairDisplay(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            color: brandColor,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
                       Text(
                         st.name,
                         maxLines: 1,
@@ -435,55 +462,7 @@ class _HomeTabState extends State<HomeTab> {
         ),
         const SizedBox(height: 18),
 
-        // Quick Extra Tools Row
-        Row(
-          children: [
-            Expanded(
-              child: VelvetCard(
-                padding: const EdgeInsets.all(14),
-                color: p.softTint.withValues(alpha: 0.55),
-                onTap: () => widget.state.setNavIndex(2),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('💄 GlowDupes',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w800, fontSize: 14)),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Find 95% match dupes under ₹499',
-                      style: TextStyle(fontSize: 11.5, color: p.textSecondary),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: VelvetCard(
-                padding: const EdgeInsets.all(14),
-                color: const Color(0xFFF3E8FF).withValues(alpha: 0.65),
-                onTap: () => widget.state.setNavIndex(3),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('👗 Outfit Board',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w800, fontSize: 14)),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Plan wedding & date looks on budget',
-                      style: TextStyle(fontSize: 11.5, color: p.textSecondary),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 18),
-
-        // Trending Girls' Picks
+        // Trending Price Drops
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -535,8 +514,9 @@ class _ProductRowCard extends StatelessWidget {
           ProductHeroAvatar(
             emoji: product.emoji,
             imageUrl: product.imageUrl,
+            category: product.category,
             accentHex: product.accentHex,
-            size: 66,
+            size: 68,
             discountPercent: product.discountPercent,
           ),
           const SizedBox(width: 14),
@@ -594,7 +574,7 @@ class _ProductRowCard extends StatelessWidget {
                     ),
                     const Spacer(),
                     Text(
-                      'Low: ${AppState.formatInr(product.lowestEverPrice)}',
+                      'Low ${AppState.formatInr(product.lowestEverPrice)}',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -614,9 +594,9 @@ class _ProductRowCard extends StatelessWidget {
 
 class _QuickStore {
   final String name;
-  final String emoji;
+  final String monogram;
   final int colorHex;
   final String url;
 
-  const _QuickStore(this.name, this.emoji, this.colorHex, this.url);
+  const _QuickStore(this.name, this.monogram, this.colorHex, this.url);
 }

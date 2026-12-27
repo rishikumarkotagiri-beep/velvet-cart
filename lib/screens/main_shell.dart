@@ -116,8 +116,8 @@ class _MainShellState extends State<MainShell> {
                 onTap: () => widget.state.setNavIndex(0),
               ),
               _NavItem(
-                icon: Icons.insights_rounded,
-                label: 'Compare',
+                icon: Icons.search_rounded,
+                label: 'Search',
                 active: idx == 1,
                 badge: widget.state.triggeredAlertCount,
                 onTap: () => widget.state.setNavIndex(1),
@@ -136,7 +136,7 @@ class _MainShellState extends State<MainShell> {
               ),
               _NavItem(
                 icon: Icons.person_rounded,
-                label: 'Studio',
+                label: 'Profile',
                 active: idx == 4,
                 onTap: () => widget.state.setNavIndex(4),
               ),

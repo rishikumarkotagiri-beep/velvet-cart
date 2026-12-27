@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../data/catalog_data.dart';
 import '../models/models.dart';
 import '../services/app_state.dart';
+import '../services/search_service.dart';
+import '../widgets/store_webview_panel.dart';
 import '../widgets/velvet_components.dart';
 import 'product_detail_screen.dart';
 
@@ -17,19 +20,82 @@ class CompareTab extends StatefulWidget {
 
 class _CompareTabState extends State<CompareTab> {
   int _section = 0; // 0: Products, 1: Alerts, 2: Grocery, 3: Travel, 4: Rides
+  final _searchCtrl = TextEditingController();
   String _search = '';
   String _category = 'All';
   bool _onlySafeDeals = false;
+  bool _searchingLive = false;
+  List<ProductItem> _liveResults = [];
+  String _lastSyncedQuery = '';
+  Timer? _debounce;
+
   String _selectedRoute = CatalogData.flightRoutes.keys.first;
   String _cabPickup = 'Indiranagar 100ft Rd → Koramangala';
 
   final List<String> _sections = const [
-    'Products',
+    'Search & Compare',
     'Alerts',
     'Grocery',
     'Travel',
     'Rides',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    widget.state.addListener(_onAppStateChanged);
+  }
+
+  void _onAppStateChanged() {
+    final extQuery = widget.state.activeSearchQuery;
+    if (extQuery.isNotEmpty && extQuery != _lastSyncedQuery) {
+      _lastSyncedQuery = extQuery;
+      _searchCtrl.text = extQuery;
+      setState(() {
+        _section = 0;
+        _search = extQuery;
+        _category = 'All';
+      });
+      _runLiveSearch(extQuery);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.state.removeListener(_onAppStateChanged);
+    _debounce?.cancel();
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  void _onQueryChanged(String value) {
+    final trimmed = value.trim();
+    setState(() {
+      _search = trimmed;
+      if (trimmed.isEmpty) {
+        _liveResults = [];
+        _searchingLive = false;
+      }
+    });
+    _debounce?.cancel();
+    if (trimmed.length >= 2) {
+      _debounce = Timer(const Duration(milliseconds: 450), () {
+        _runLiveSearch(trimmed);
+      });
+    }
+  }
+
+  Future<void> _runLiveSearch(String query) async {
+    final q = query.trim();
+    if (q.length < 2) return;
+    setState(() => _searchingLive = true);
+    final results = await SearchService.searchLiveProducts(q);
+    if (!mounted || _search.trim() != q) return;
+    setState(() {
+      _searchingLive = false;
+      _liveResults = results;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +105,7 @@ class _CompareTabState extends State<CompareTab> {
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 110),
       children: [
         Text(
-          'Track & Compare Hub',
+          'Search & Compare',
           style: GoogleFonts.playfairDisplay(
             fontSize: 25,
             fontWeight: FontWeight.w700,
@@ -48,12 +114,12 @@ class _CompareTabState extends State<CompareTab> {
         ),
         const SizedBox(height: 4),
         Text(
-          'Cross-store comparison, price alerts, groceries, flights & rides',
+          'Compare prices across Indian stores, groceries, flights & rides',
           style: TextStyle(fontSize: 12.5, color: p.textSecondary),
         ),
         const SizedBox(height: 14),
         SizedBox(
-          height: 42,
+          height: 40,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: _sections.length,
@@ -89,7 +155,7 @@ class _CompareTabState extends State<CompareTab> {
     final all = widget.state.products;
     final categories = <String>{'All', ...all.map((e) => e.category)}.toList();
 
-    final filtered = all.where((item) {
+    final localMatches = all.where((item) {
       if (_category != 'All' && item.category != _category) return false;
       if (_onlySafeDeals && item.buyVerdict == BuyVerdict.fakeSaleAlert) {
         return false;
@@ -98,116 +164,246 @@ class _CompareTabState extends State<CompareTab> {
         final q = _search.toLowerCase();
         return item.title.toLowerCase().contains(q) ||
             item.brand.toLowerCase().contains(q) ||
-            item.category.toLowerCase().contains(q);
+            item.category.toLowerCase().contains(q) ||
+            item.tags.any((t) => t.toLowerCase().contains(q));
       }
       return true;
     }).toList();
 
+    final combined = _search.isNotEmpty
+        ? [
+            ...localMatches,
+            ..._liveResults.where((lr) => !localMatches
+                .any((lm) => lm.title.toLowerCase() == lr.title.toLowerCase())),
+          ]
+        : localMatches;
+
+    final storeSearches = [
+      ('Amazon', 0xFFFF9900, 'https://www.amazon.in/s?k=${Uri.encodeComponent(_search)}'),
+      ('Flipkart', 0xFF2874F0, 'https://www.flipkart.com/search?q=${Uri.encodeComponent(_search)}'),
+      ('Nykaa', 0xFFFC2779, 'https://www.nykaa.com/search/result/?q=${Uri.encodeComponent(_search)}'),
+      ('Myntra', 0xFFFF3F6C, 'https://www.myntra.com/${Uri.encodeComponent(_search.replaceAll(' ', '-'))}'),
+      ('Ajio', 0xFF2C4152, 'https://www.ajio.com/search/?text=${Uri.encodeComponent(_search)}'),
+      ('Meesho', 0xFFF43397, 'https://www.meesho.com/search?q=${Uri.encodeComponent(_search)}'),
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TextField(
-          onChanged: (v) => setState(() => _search = v.trim()),
-          decoration: InputDecoration(
-            hintText: 'Super Browse across Nykaa, Myntra, Amazon...',
-            prefixIcon: Icon(Icons.search_rounded, color: p.primary),
-          ),
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 36,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: categories.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 6),
-            itemBuilder: (ctx, i) {
-              final cat = categories[i];
-              final sel = _category == cat;
-              return FilterChip(
-                label: Text(cat),
-                selected: sel,
-                selectedColor: p.softTint,
-                onSelected: (_) => setState(() => _category = cat),
-              );
-            },
-          ),
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          dense: true,
-          title: const Text(
-            'Fake-Sale Guard (Hide inflated MRP tricks)',
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-          ),
-          value: _onlySafeDeals,
-          activeThumbColor: p.primary,
-          onChanged: (v) => setState(() => _onlySafeDeals = v),
-        ),
-        const SizedBox(height: 6),
-        ...filtered.map(
-          (prod) => VelvetCard(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(14),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) =>
-                    ProductDetailScreen(state: widget.state, product: prod),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _searchCtrl,
+                textInputAction: TextInputAction.search,
+                onChanged: _onQueryChanged,
+                onSubmitted: (v) => _runLiveSearch(v),
+                decoration: InputDecoration(
+                  hintText: 'Search anything (e.g. ram, air fryer, lipstick)...',
+                  prefixIcon: Icon(Icons.search_rounded, color: p.primary),
+                  suffixIcon: _search.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                          onPressed: () {
+                            _searchCtrl.clear();
+                            _onQueryChanged('');
+                          },
+                        )
+                      : null,
+                ),
               ),
             ),
-            child: Row(
-              children: [
-                ProductHeroAvatar(
-                  emoji: prod.emoji,
-                  imageUrl: prod.imageUrl,
-                  accentHex: prod.accentHex,
-                  size: 62,
-                  discountPercent: prod.discountPercent,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      VerdictBadge(
-                        verdict: prod.buyVerdict,
-                        aiScore: prod.aiScore,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        prod.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w700, fontSize: 13.5),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Text(
-                            AppState.formatInr(prod.currentBestPrice),
-                            style: GoogleFonts.plusJakartaSans(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 16,
-                              color: p.primaryDark,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            '${prod.storeOffers.length} stores',
-                            style: TextStyle(
-                                fontSize: 11.5, color: p.textSecondary),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(Icons.chevron_right_rounded, color: p.textSecondary),
-              ],
+            const SizedBox(width: 8),
+            VelvetGradientButton(
+              label: 'Go',
+              palette: p,
+              loading: _searchingLive,
+              onPressed: () => _runLiveSearch(_searchCtrl.text),
+            ),
+          ],
+        ),
+        if (_searchingLive) ...[
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(color: p.primary, minHeight: 3),
+          ),
+        ],
+        const SizedBox(height: 10),
+        if (_search.isNotEmpty) ...[
+          Text(
+            'Compare "$_search" live on stores:',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: p.textSecondary,
             ),
           ),
-        ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 36,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: storeSearches.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (ctx, i) {
+                final (name, hex, url) = storeSearches[i];
+                return ActionChip(
+                  avatar: CircleAvatar(
+                    backgroundColor: Color(hex),
+                    radius: 8,
+                    child: Text(
+                      name[0],
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  label: Text(name),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => StoreAssistantBrowserScreen(
+                        storeName: name,
+                        initialUrl: url,
+                        palette: p,
+                        state: widget.state,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+        ] else ...[
+          SizedBox(
+            height: 36,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: categories.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 6),
+              itemBuilder: (ctx, i) {
+                final cat = categories[i];
+                final sel = _category == cat;
+                return FilterChip(
+                  label: Text(cat),
+                  selected: sel,
+                  selectedColor: p.softTint,
+                  onSelected: (_) => setState(() => _category = cat),
+                );
+              },
+            ),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: const Text(
+              'Hide Price Hike Alerts',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+            ),
+            value: _onlySafeDeals,
+            activeThumbColor: p.primary,
+            onChanged: (v) => setState(() => _onlySafeDeals = v),
+          ),
+        ],
+        const SizedBox(height: 6),
+        if (combined.isEmpty && !_searchingLive)
+          VelvetCard(
+            child: Column(
+              children: [
+                Icon(Icons.search_rounded, size: 38, color: p.primary),
+                const SizedBox(height: 8),
+                Text(
+                  'Tap Go to search "$_search" live across stores',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 10),
+                VelvetGradientButton(
+                  label: 'Search "$_search" Live',
+                  palette: p,
+                  onPressed: () => _runLiveSearch(_searchCtrl.text),
+                ),
+              ],
+            ),
+          )
+        else
+          ...combined.map(
+            (prod) => VelvetCard(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(14),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      ProductDetailScreen(state: widget.state, product: prod),
+                ),
+              ),
+              child: Row(
+                children: [
+                  ProductHeroAvatar(
+                    emoji: prod.emoji,
+                    imageUrl: prod.imageUrl,
+                    category: prod.category,
+                    accentHex: prod.accentHex,
+                    size: 64,
+                    discountPercent: prod.discountPercent,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        VerdictBadge(
+                          verdict: prod.buyVerdict,
+                          aiScore: prod.aiScore,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          prod.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w700, fontSize: 13.5),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Text(
+                              AppState.formatInr(prod.currentBestPrice),
+                              style: GoogleFonts.plusJakartaSans(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16,
+                                color: p.primaryDark,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              AppState.formatInr(prod.mrp),
+                              style: TextStyle(
+                                fontSize: 12,
+                                decoration: TextDecoration.lineThrough,
+                                color: p.textSecondary,
+                              ),
+                            ),
+                            const Spacer(),
+                            Text(
+                              '${prod.storeOffers.length} stores',
+                              style: TextStyle(
+                                  fontSize: 11.5, color: p.textSecondary),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: p.textSecondary),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -228,13 +424,13 @@ class _CompareTabState extends State<CompareTab> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Live Price Watchdog',
+                      'Price Drop Watchdog',
                       style: GoogleFonts.playfairDisplay(
                           fontSize: 17, fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Tap check to scan store prices & trigger pending drops!',
+                      'Check live prices across your watched items',
                       style: TextStyle(fontSize: 12, color: p.textSecondary),
                     ),
                   ],
@@ -252,8 +448,8 @@ class _CompareTabState extends State<CompareTab> {
                     SnackBar(
                       content: Text(
                         hit != null
-                            ? 'Target hit! ${hit.brand} dropped to ${AppState.formatInr(hit.currentPrice)}!'
-                            : 'All watched items are currently monitored!',
+                            ? 'Target hit! ${hit.brand} dropped to ${AppState.formatInr(hit.currentPrice)}'
+                            : 'All watched items are currently monitored.',
                       ),
                     ),
                   );
@@ -267,7 +463,7 @@ class _CompareTabState extends State<CompareTab> {
           VelvetCard(
             child: Center(
               child: Text(
-                'No price alerts yet. Open any product and tap "Watch Price"!',
+                'No price alerts yet. Open any product to set a target price.',
                 style: TextStyle(color: p.textSecondary),
               ),
             ),
@@ -278,35 +474,39 @@ class _CompareTabState extends State<CompareTab> {
               margin: const EdgeInsets.only(bottom: 12),
               child: Row(
                 children: [
-                  Text(a.emoji, style: const TextStyle(fontSize: 28)),
+                  CircleAvatar(
+                    backgroundColor: p.softTint,
+                    child: Icon(
+                      a.triggered
+                          ? Icons.notifications_active_rounded
+                          : Icons.notifications_none_rounded,
+                      color: a.triggered ? p.success : p.primary,
+                    ),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: a.triggered
-                                    ? const Color(0xFFECFDF5)
-                                    : const Color(0xFFFFFBEB),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                a.triggered
-                                    ? '🎉 Target Reached!'
-                                    : '⏳ Watching ${a.storeName}',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: a.triggered ? p.success : p.warning,
-                                ),
-                              ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: a.triggered
+                                ? const Color(0xFFECFDF5)
+                                : const Color(0xFFFFFBEB),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            a.triggered
+                                ? 'Target Reached'
+                                : 'Watching ${a.storeName}',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: a.triggered ? p.success : p.warning,
                             ),
-                          ],
+                          ),
                         ),
                         const SizedBox(height: 5),
                         Text(
@@ -351,20 +551,21 @@ class _CompareTabState extends State<CompareTab> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '10-Min Grocery & Skincare Basket Compare',
+                'Quick-Commerce Basket Compare',
                 style: GoogleFonts.playfairDisplay(
                     fontSize: 18, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
               Text(
-                'Comparing: Matcha Powder, Greek Yogurt, Micellar Water, Berries & Sheet Masks (5 items)',
+                'Comparing daily skincare & pantry essentials across Zepto, Blinkit, Instamart & BigBasket',
                 style: TextStyle(fontSize: 12, color: p.textSecondary),
               ),
             ],
           ),
         ),
         const SizedBox(height: 12),
-        ...CatalogData.groceryBasketQuotes.map((q) => _QuoteCard(quote: q, state: widget.state)),
+        ...CatalogData.groceryBasketQuotes
+            .map((q) => _QuoteCard(quote: q, state: widget.state)),
       ],
     );
   }
@@ -382,7 +583,8 @@ class _CompareTabState extends State<CompareTab> {
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           initialValue: _selectedRoute,
-          decoration: const InputDecoration(prefixIcon: Icon(Icons.flight_takeoff)),
+          decoration:
+              const InputDecoration(prefixIcon: Icon(Icons.flight_takeoff)),
           items: CatalogData.flightRoutes.keys
               .map((r) => DropdownMenuItem(value: r, child: Text(r)))
               .toList(),
@@ -394,12 +596,13 @@ class _CompareTabState extends State<CompareTab> {
         ...quotes.map((q) => _QuoteCard(quote: q, state: widget.state)),
         const SizedBox(height: 14),
         Text(
-          'Boutique Girls Getaway Hotels',
+          'Boutique Stays & Resorts',
           style: GoogleFonts.playfairDisplay(
               fontSize: 18, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
-        ...CatalogData.hotelQuotes.map((q) => _QuoteCard(quote: q, state: widget.state)),
+        ...CatalogData.hotelQuotes
+            .map((q) => _QuoteCard(quote: q, state: widget.state)),
       ],
     );
   }
@@ -413,12 +616,13 @@ class _CompareTabState extends State<CompareTab> {
           controller: TextEditingController(text: _cabPickup),
           onChanged: (v) => _cabPickup = v,
           decoration: InputDecoration(
-            labelText: 'Route (Compare Uber, Ola, Rapido, BluSmart)',
+            labelText: 'Route (Uber, Ola, Rapido, BluSmart)',
             prefixIcon: Icon(Icons.local_taxi_rounded, color: p.primary),
           ),
         ),
         const SizedBox(height: 12),
-        ...CatalogData.rideQuotes.map((q) => _QuoteCard(quote: q, state: widget.state)),
+        ...CatalogData.rideQuotes
+            .map((q) => _QuoteCard(quote: q, state: widget.state)),
       ],
     );
   }
@@ -496,7 +700,7 @@ class _QuoteCard extends StatelessWidget {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                         content: Text(
-                            'Best quote locked on ${quote.provider} (${AppState.formatInr(quote.price)}) ✨')),
+                            'Selected ${quote.provider} (${AppState.formatInr(quote.price)})')),
                   );
                 },
                 child: const Text('Select'),

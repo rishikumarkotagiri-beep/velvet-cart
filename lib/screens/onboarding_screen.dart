@@ -23,39 +23,39 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   final List<_SlideData> _slides = const [
     _SlideData(
-      badge: 'PRICE HISTORY & FAKE-SALE GUARD',
-      emoji: '📈',
-      title: 'Shop Smarter,\nNever Overpay',
+      badge: 'PRICE COMPARISON & HISTORY',
+      icon: Icons.insights_rounded,
+      title: 'Compare Stores &\nSpot Real Deals',
       subtitle:
-          'Inspect 90-day price graphs across Nykaa, Myntra, Amazon, Flipkart & Ajio. Spot fake MRP markups before every sale!',
+          'Check live prices and 90-day history across Nykaa, Myntra, Amazon, Flipkart & Ajio before you buy.',
       highlights: [
-        '90-day interactive price trend chart',
-        'Verified vs risky 3rd-party seller badges',
-        'Instant target price drop alerts',
+        'Instant side-by-side store comparison',
+        'Verified seller trust badges',
+        'Automatic price drop alerts',
       ],
     ),
     _SlideData(
-      badge: 'GLOWDUPES & AUTO-COUPONS',
-      emoji: '💄',
-      title: 'Luxury Vibe,\nSmart Girl Budget',
+      badge: 'BEAUTY DUPES & COUPONS',
+      icon: Icons.auto_awesome_rounded,
+      title: 'Luxury Picks,\nSmart Prices',
       subtitle:
-          'Discover 90%+ match beauty & fashion dupes and auto-test hidden promo codes + bank offers in one tap.',
+          'Discover high-match beauty & style dupes and apply verified store coupons in one tap.',
       highlights: [
-        'Charlotte Tilbury, Dyson & Rare Beauty dupes',
-        'One-tap Auto-Coupon cart optimizer',
-        'Compare Blinkit, Zepto, Flights & Cabs too',
+        'Curated beauty & skincare dupes',
+        'One-tap coupon savings tester',
+        'Live grocery, travel & cab compare',
       ],
     ),
     _SlideData(
-      badge: 'SPEND LENS & OUTFIT PLANNER',
-      emoji: '🎀',
-      title: 'Plan Looks &\nGrow Your Glow Jar',
+      badge: 'SPEND LENS & PLANNER',
+      icon: Icons.shopping_bag_rounded,
+      title: 'Plan Looks &\nTrack Your Budget',
       subtitle:
-          'Track multi-store spending, plan wedding & date-night capsule budgets, and share chic Girl Math cards with besties!',
+          'Organize occasion outfits, track multi-store spending, and catch upcoming sale drops early.',
       highlights: [
-        'Dream Splurge Savings Jar tracker',
-        'Occasion wardrobe & vanity budget boards',
-        'Big Indian Sale drop countdown reminders',
+        'Monthly spend analytics breakdown',
+        'Occasion wardrobe budget planner',
+        'Upcoming Indian sale calendar',
       ],
     ),
   ];
@@ -82,7 +82,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                 child: Row(
                   children: [
                     ClipRRect(
@@ -132,23 +133,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Container(
-                              width: 108,
-                              height: 108,
+                              width: 104,
+                              height: 104,
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(colors: p.heroGradient),
                                 borderRadius: BorderRadius.circular(32),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: p.primary.withValues(alpha: 0.28),
+                                    color: p.primary.withValues(alpha: 0.25),
                                     blurRadius: 24,
                                     offset: const Offset(0, 10),
                                   ),
                                 ],
                               ),
                               alignment: Alignment.center,
-                              child: Text(
-                                s.emoji,
-                                style: const TextStyle(fontSize: 48),
+                              child: Icon(
+                                s.icon,
+                                size: 48,
+                                color: Colors.white,
                               ),
                             ),
                             const SizedBox(height: 18),
@@ -202,7 +204,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                             vertical: 4),
                                         child: Row(
                                           children: [
-                                            Icon(Icons.auto_awesome,
+                                            Icon(Icons.check_circle_rounded,
                                                 size: 16, color: p.primary),
                                             const SizedBox(width: 10),
                                             Expanded(
@@ -257,7 +259,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       width: double.infinity,
                       child: VelvetGradientButton(
                         label: _page == _slides.length - 1
-                            ? 'Enter VelvetCart Boutique ✨'
+                            ? 'Get Started'
                             : 'Next',
                         icon: _page == _slides.length - 1
                             ? Icons.arrow_forward_rounded
@@ -288,14 +290,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
 class _SlideData {
   final String badge;
-  final String emoji;
+  final IconData icon;
   final String title;
   final String subtitle;
   final List<String> highlights;
 
   const _SlideData({
     required this.badge,
-    required this.emoji,
+    required this.icon,
     required this.title,
     required this.subtitle,
     required this.highlights,

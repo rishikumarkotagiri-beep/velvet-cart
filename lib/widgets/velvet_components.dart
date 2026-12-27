@@ -21,26 +21,26 @@ class VelvetCard extends StatelessWidget {
     this.margin,
     this.color,
     this.onTap,
-    this.borderRadius = 24,
+    this.borderRadius = 22,
   });
 
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
-    final box = Container(
+    return Container(
       margin: margin,
       decoration: BoxDecoration(
         color: color ?? Colors.white,
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(
-          color: primary.withValues(alpha: 0.14),
+          color: primary.withValues(alpha: 0.13),
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: primary.withValues(alpha: 0.08),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+            color: primary.withValues(alpha: 0.06),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -54,7 +54,6 @@ class VelvetCard extends StatelessWidget {
         ),
       ),
     );
-    return box;
   }
 }
 
@@ -88,7 +87,7 @@ class VelvetGradientButton extends StatelessWidget {
             ? null
             : [
                 BoxShadow(
-                  color: palette.primary.withValues(alpha: 0.32),
+                  color: palette.primary.withValues(alpha: 0.28),
                   blurRadius: 14,
                   offset: const Offset(0, 6),
                 ),
@@ -161,25 +160,25 @@ class VerdictBadge extends StatelessWidget {
       case BuyVerdict.buyNow:
         bg = const Color(0xFFECFDF5);
         fg = const Color(0xFF047857);
-        text = 'Buy Now • $aiScore%';
+        text = 'Buy Now · $aiScore%';
         icon = Icons.verified_rounded;
         break;
       case BuyVerdict.waitForDrop:
         bg = const Color(0xFFFFFBEB);
         fg = const Color(0xFFB45309);
         text = 'Wait for Drop';
-        icon = Icons.hourglass_top_rounded;
+        icon = Icons.schedule_rounded;
         break;
       case BuyVerdict.fakeSaleAlert:
         bg = const Color(0xFFFFF1F2);
         fg = const Color(0xFFBE123C);
-        text = 'Fake Sale Alert';
-        icon = Icons.warning_amber_rounded;
+        text = 'Price Hike Alert';
+        icon = Icons.trending_up_rounded;
         break;
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(999),
@@ -188,7 +187,7 @@ class VerdictBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: fg),
+          Icon(icon, size: 12, color: fg),
           const SizedBox(width: 4),
           Text(
             text,
@@ -247,9 +246,11 @@ class StoreChip extends StatelessWidget {
   }
 }
 
+/// Sleek luxury editorial vector visual when remote product image isn't present
 class ProductHeroAvatar extends StatelessWidget {
   final String emoji;
   final String? imageUrl;
+  final String? category;
   final int accentHex;
   final double size;
   final int? discountPercent;
@@ -258,10 +259,72 @@ class ProductHeroAvatar extends StatelessWidget {
     super.key,
     required this.emoji,
     this.imageUrl,
+    this.category,
     required this.accentHex,
     this.size = 68,
     this.discountPercent,
   });
+
+  IconData _iconFor() {
+    final cat = (category ?? '').toLowerCase();
+    if (cat.contains('makeup') || emoji == '💄' || emoji == '🌸') {
+      return Icons.auto_fix_high_rounded;
+    }
+    if (cat.contains('hair') || emoji == '💇‍♀️') return Icons.air_rounded;
+    if (cat.contains('skin') || emoji == '🍓' || emoji == '✨') {
+      return Icons.spa_rounded;
+    }
+    if (cat.contains('dress') || cat.contains('fashion') || emoji == '👗') {
+      return Icons.checkroom_rounded;
+    }
+    if (cat.contains('ethnic') || emoji == '🪷') {
+      return Icons.diamond_outlined;
+    }
+    if (cat.contains('bag') || emoji == '👜') {
+      return Icons.work_outline_rounded;
+    }
+    if (cat.contains('foot') || emoji == '👟') {
+      return Icons.directions_walk_rounded;
+    }
+    if (cat.contains('tech') || emoji == '🎧') {
+      return Icons.headphones_rounded;
+    }
+    if (emoji == '⌚') return Icons.watch_outlined;
+    if (emoji == '🥤') return Icons.local_drink_outlined;
+    return Icons.shopping_bag_outlined;
+  }
+
+  Widget _vectorFallback(Color c) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            c.withValues(alpha: 0.22),
+            c.withValues(alpha: 0.08),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(size * 0.26),
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: size * 0.64,
+            height: size * 0.64,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white.withValues(alpha: 0.7),
+            ),
+          ),
+          Icon(_iconFor(), size: size * 0.38, color: c),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -274,36 +337,30 @@ class ProductHeroAvatar extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                c.withValues(alpha: 0.18),
-                c.withValues(alpha: 0.06),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(size * 0.28),
-            border: Border.all(color: c.withValues(alpha: 0.22)),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(size * 0.26),
+            border: Border.all(color: c.withValues(alpha: 0.2)),
+            boxShadow: [
+              BoxShadow(
+                color: c.withValues(alpha: 0.1),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           alignment: Alignment.center,
           child: hasImage
               ? ClipRRect(
-                  borderRadius: BorderRadius.circular(size * 0.26),
+                  borderRadius: BorderRadius.circular(size * 0.24),
                   child: Image.network(
                     imageUrl!,
                     width: size,
                     height: size,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Text(
-                      emoji,
-                      style: TextStyle(fontSize: size * 0.46),
-                    ),
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => _vectorFallback(c),
                   ),
                 )
-              : Text(
-                  emoji,
-                  style: TextStyle(fontSize: size * 0.46),
-                ),
+              : _vectorFallback(c),
         ),
         if (discountPercent != null && discountPercent! > 0)
           Positioned(
@@ -312,7 +369,7 @@ class ProductHeroAvatar extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: const Color(0xFFE11D48),
+                gradient: LinearGradient(colors: [c, const Color(0xFFBE123C)]),
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
@@ -330,113 +387,81 @@ class ProductHeroAvatar extends StatelessWidget {
   }
 }
 
-void showGirlMathShareDialog(
+void showShareDealDialog(
   BuildContext context,
   ProductItem product,
   VelvetPalette palette,
 ) {
-  final saved = (product.mrp - product.currentBestPrice).clamp(0, 999999).toDouble();
-  final message =
-      '✨ VelvetCart Girl Math ✨\n${product.emoji} ${product.title}\n'
-      'MRP: ${AppState.formatInr(product.mrp)} → Best Price: ${AppState.formatInr(product.currentBestPrice)} '
-      '(${product.discountPercent}% OFF)\n'
-      'You literally made ${AppState.formatInr(saved)} today! 💖\n'
-      'Best Store: ${product.storeOffers.isNotEmpty ? product.storeOffers.first.storeName : product.brand}';
+  final saved = (product.mrp - product.currentBestPrice)
+      .clamp(0, 999999)
+      .toDouble();
+  final store = product.storeOffers.isNotEmpty
+      ? product.storeOffers.first.storeName
+      : product.brand;
+  final message = '${product.title}\n'
+      'Best Price: ${AppState.formatInr(product.currentBestPrice)} '
+      '(MRP ${AppState.formatInr(product.mrp)} · ${product.discountPercent}% OFF)\n'
+      'Saving ${AppState.formatInr(saved)} on $store via VelvetCart';
 
   showDialog(
     context: context,
     builder: (ctx) => Dialog(
-      backgroundColor: Colors.transparent,
-      child: Container(
-        padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: palette.heroGradient,
-          ),
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: [
-            BoxShadow(
-              color: palette.primary.withValues(alpha: 0.35),
-              blurRadius: 28,
-              offset: const Offset(0, 12),
-            ),
-          ],
-        ),
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('✨ GIRL MATH RECEIPT ✨',
-                style: TextStyle(
-                  color: Colors.white70,
-                  letterSpacing: 1.6,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 11,
-                )),
+            ProductHeroAvatar(
+              emoji: product.emoji,
+              imageUrl: product.imageUrl,
+              category: product.category,
+              accentHex: product.accentHex,
+              size: 72,
+              discountPercent: product.discountPercent,
+            ),
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
+            Text(
+              product.title,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.playfairDisplay(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: palette.textPrimary,
               ),
-              child: Column(
-                children: [
-                  Text(product.emoji, style: const TextStyle(fontSize: 40)),
-                  const SizedBox(height: 8),
-                  Text(
-                    product.title,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.playfairDisplay(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: palette.textPrimary,
-                    ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  AppState.formatInr(product.currentBestPrice),
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: palette.primaryDark,
                   ),
-                  const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        AppState.formatInr(product.mrp),
-                        style: TextStyle(
-                          decoration: TextDecoration.lineThrough,
-                          color: palette.textSecondary,
-                          fontSize: 14,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        AppState.formatInr(product.currentBestPrice),
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          color: palette.primary,
-                        ),
-                      ),
-                    ],
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  AppState.formatInr(product.mrp),
+                  style: TextStyle(
+                    decoration: TextDecoration.lineThrough,
+                    color: palette.textSecondary,
                   ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: palette.softTint,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      'Girl Math Profit: +${AppState.formatInr(saved)} saved 💅',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: palette.primaryDark,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Save ${AppState.formatInr(saved)} on $store',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: palette.success,
+                fontSize: 12.5,
               ),
             ),
             const SizedBox(height: 16),
@@ -444,19 +469,11 @@ void showGirlMathShareDialog(
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: const BorderSide(color: Colors.white54),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: message));
                       Navigator.pop(ctx);
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                            content: Text('Deal card copied for besties! 💌')),
+                        const SnackBar(content: Text('Deal copied!')),
                       );
                     },
                     icon: const Icon(Icons.copy_rounded, size: 16),
@@ -466,19 +483,12 @@ void showGirlMathShareDialog(
                 const SizedBox(width: 10),
                 Expanded(
                   child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: palette.primaryDark,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
                     onPressed: () {
                       Navigator.pop(ctx);
                       SharePlus.instance.share(ShareParams(text: message));
                     },
-                    icon: const Icon(Icons.ios_share_rounded, size: 16),
-                    label: const Text('Send Bestie'),
+                    icon: const Icon(Icons.share_rounded, size: 16),
+                    label: const Text('Share'),
                   ),
                 ),
               ],

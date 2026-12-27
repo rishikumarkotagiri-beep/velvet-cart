@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' as intl;
 import '../models/models.dart';
 import '../services/app_state.dart';
 import '../theme/velvet_theme.dart';
@@ -36,7 +36,9 @@ class _PriceHistoryChartState extends State<PriceHistoryChart> {
   void _updateSelection(Offset localPos, double width) {
     final pts = _visiblePoints;
     if (pts.isEmpty || width <= 0) return;
-    final clamped = (localPos.dx / width).clamp(0.0, 1.0);
+    const leftPad = 48.0;
+    final chartW = max(1.0, width - leftPad);
+    final clamped = ((localPos.dx - leftPad) / chartW).clamp(0.0, 1.0);
     final idx = (clamped * (pts.length - 1)).round();
     setState(() => _selectedIdx = idx);
   }
@@ -46,10 +48,8 @@ class _PriceHistoryChartState extends State<PriceHistoryChart> {
     final pts = _visiblePoints;
     if (pts.isEmpty) return const SizedBox.shrink();
 
-    final selectedPoint =
-        _selectedIdx != null && _selectedIdx! < pts.length
-            ? pts[_selectedIdx!]
-            : pts.last;
+    final idx = (_selectedIdx ?? pts.length - 1).clamp(0, pts.length - 1);
+    final selectedPoint = pts[idx];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,7 +60,7 @@ class _PriceHistoryChartState extends State<PriceHistoryChart> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  DateFormat('dd MMM yyyy').format(selectedPoint.date),
+                  intl.DateFormat('dd MMM yyyy').format(selectedPoint.date),
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -118,14 +118,14 @@ class _PriceHistoryChartState extends State<PriceHistoryChart> {
               onHorizontalDragUpdate: (d) =>
                   _updateSelection(d.localPosition, constraints.maxWidth),
               child: SizedBox(
-                height: 175,
+                height: 190,
                 width: double.infinity,
                 child: CustomPaint(
                   painter: _PriceChartPainter(
                     points: pts,
                     averagePrice: widget.averagePrice,
                     lowestPrice: widget.lowestEverPrice,
-                    selectedIdx: _selectedIdx ?? pts.length - 1,
+                    selectedIdx: idx,
                     palette: widget.palette,
                   ),
                 ),
@@ -139,7 +139,7 @@ class _PriceHistoryChartState extends State<PriceHistoryChart> {
           children: [
             _LegendDot(
               color: widget.palette.primary,
-              label: 'Price Trend (Drag to inspect)',
+              label: 'Price Trend (Touch & drag to inspect)',
             ),
             _LegendDot(
               color: widget.palette.success,
@@ -231,69 +231,124 @@ class _PriceChartPainter extends CustomPainter {
     required this.palette,
   });
 
+  String _compactInr(double val) {
+    if (val >= 100000) return '₹${(val / 1000).round()}k';
+    if (val >= 1000) {
+      final k = val / 1000;
+      return k == k.roundToDouble()
+          ? '₹${k.round()}k'
+          : '₹${k.toStringAsFixed(1)}k';
+    }
+    return '₹${val.round()}';
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     if (points.length < 2) return;
 
+    const leftPad = 48.0;
+    const rightPad = 8.0;
+    const topPad = 12.0;
+    const bottomPad = 24.0;
+
+    final chartWidth = max(1.0, size.width - leftPad - rightPad);
+    final chartHeight = max(1.0, size.height - topPad - bottomPad);
+
     final prices = points.map((e) => e.price).toList();
-    final minVal = min(prices.reduce(min), lowestPrice) * 0.96;
+    final minVal = min(prices.reduce(min), lowestPrice) * 0.95;
     final maxVal = max(prices.reduce(max), averagePrice) * 1.04;
     final span = max(1.0, maxVal - minVal);
 
-    const topPad = 14.0;
-    const bottomPad = 14.0;
-    final chartHeight = size.height - topPad - bottomPad;
-
     double yFor(double price) =>
         topPad + chartHeight - ((price - minVal) / span) * chartHeight;
-    double xFor(int idx) => (idx / (points.length - 1)) * size.width;
+    double xFor(int idx) => leftPad + (idx / (points.length - 1)) * chartWidth;
 
-    // Subtle horizontal grid lines
+    // Horizontal gridlines & crisp Y-axis ₹ ticks
     final gridPaint = Paint()
-      ..color = palette.border.withValues(alpha: 0.6)
+      ..color = palette.border.withValues(alpha: 0.65)
       ..strokeWidth = 1;
+    final labelStyle = TextStyle(
+      fontSize: 10,
+      fontWeight: FontWeight.w600,
+      color: palette.textSecondary.withValues(alpha: 0.8),
+    );
+
     for (int i = 0; i <= 3; i++) {
-      final y = topPad + (chartHeight / 3) * i;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+      final frac = i / 3.0;
+      final y = topPad + chartHeight * frac;
+      final priceTick = maxVal - span * frac;
+      canvas.drawLine(Offset(leftPad, y), Offset(size.width - rightPad, y), gridPaint);
+
+      final tp = TextPainter(
+        text: TextSpan(text: _compactInr(priceTick), style: labelStyle),
+        textDirection: TextDirection.ltr,
+      );
+      tp.layout();
+      tp.paint(canvas, Offset(0, y - tp.height / 2));
+    }
+
+    // X-axis date labels
+    final xIndices = [0, points.length ~/ 2, points.length - 1];
+    for (final xi in xIndices) {
+      final dtText = xi == points.length - 1
+          ? 'Today'
+          : intl.DateFormat('d MMM').format(points[xi].date);
+      final tp = TextPainter(
+        text: TextSpan(text: dtText, style: labelStyle),
+        textDirection: TextDirection.ltr,
+      );
+      tp.layout();
+      final x = (xFor(xi) - tp.width / 2)
+          .clamp(leftPad, size.width - rightPad - tp.width);
+      tp.paint(canvas, Offset(x, size.height - bottomPad + 6));
     }
 
     // Dashed lowest-ever baseline
     final lowY = yFor(lowestPrice);
     final lowPaint = Paint()
-      ..color = palette.success.withValues(alpha: 0.7)
-      ..strokeWidth = 1.4;
-    for (double x = 0; x < size.width; x += 9) {
-      canvas.drawLine(Offset(x, lowY), Offset(min(x + 5, size.width), lowY), lowPaint);
+      ..color = palette.success.withValues(alpha: 0.75)
+      ..strokeWidth = 1.3;
+    for (double x = leftPad; x < size.width - rightPad; x += 9) {
+      canvas.drawLine(
+          Offset(x, lowY), Offset(min(x + 5, size.width - rightPad), lowY), lowPaint);
     }
 
-    // Dashed average baseline
-    final avgY = yFor(averagePrice);
-    final avgPaint = Paint()
-      ..color = palette.secondary.withValues(alpha: 0.7)
-      ..strokeWidth = 1.2;
-    for (double x = 0; x < size.width; x += 10) {
-      canvas.drawLine(Offset(x, avgY), Offset(min(x + 4, size.width), avgY), avgPaint);
-    }
+    // Smooth curve sampled cleanly across key points so graph looks sleek & non-jagged
+    final smoothed = List<double>.generate(points.length, (i) {
+      if (i == 0 || i == points.length - 1) return points[i].price;
+      final a = points[max(0, i - 1)].price;
+      final b = points[i].price;
+      final c = points[min(points.length - 1, i + 1)].price;
+      return (a + b * 2 + c) / 4.0;
+    });
 
-    // Smooth path
+    final step = max(1, (points.length / 18).floor());
+    final anchorIdx = <int>[];
+    for (int i = 0; i < points.length - 1; i += step) {
+      anchorIdx.add(i);
+    }
+    anchorIdx.add(points.length - 1);
+
     final linePath = Path();
     final fillPath = Path();
-    for (int i = 0; i < points.length; i++) {
+    for (int k = 0; k < anchorIdx.length; k++) {
+      final i = anchorIdx[k];
       final x = xFor(i);
-      final y = yFor(points[i].price);
-      if (i == 0) {
+      final y = yFor(smoothed[i]);
+      if (k == 0) {
         linePath.moveTo(x, y);
-        fillPath.moveTo(x, size.height);
+        fillPath.moveTo(x, topPad + chartHeight);
         fillPath.lineTo(x, y);
       } else {
-        final prevX = xFor(i - 1);
-        final prevY = yFor(points[i - 1].price);
+        final prevI = anchorIdx[k - 1];
+        final prevX = xFor(prevI);
+        final prevY = yFor(smoothed[prevI]);
         final midX = (prevX + x) / 2;
         linePath.cubicTo(midX, prevY, midX, y, x, y);
         fillPath.cubicTo(midX, prevY, midX, y, x, y);
       }
     }
-    fillPath.lineTo(size.width, size.height);
+    fillPath.lineTo(xFor(points.length - 1), topPad + chartHeight);
     fillPath.close();
 
     final fillPaint = Paint()
@@ -301,36 +356,39 @@ class _PriceChartPainter extends CustomPainter {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          palette.primary.withValues(alpha: 0.28),
+          palette.primary.withValues(alpha: 0.25),
           palette.primary.withValues(alpha: 0.02),
         ],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
+      ).createShader(Rect.fromLTWH(leftPad, topPad, chartWidth, chartHeight));
     canvas.drawPath(fillPath, fillPaint);
 
     final strokePaint = Paint()
       ..color = palette.primary
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.6
-      ..strokeCap = StrokeCap.round;
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
     canvas.drawPath(linePath, strokePaint);
 
     // Selected indicator
-    final selX = xFor(selectedIdx.clamp(0, points.length - 1));
-    final selY = yFor(points[selectedIdx.clamp(0, points.length - 1)].price);
+    final safeIdx = selectedIdx.clamp(0, points.length - 1);
+    final selX = xFor(safeIdx);
+    final selY = yFor(smoothed[safeIdx]);
     canvas.drawLine(
       Offset(selX, topPad),
-      Offset(selX, size.height - bottomPad),
+      Offset(selX, topPad + chartHeight),
       Paint()
-        ..color = palette.primary.withValues(alpha: 0.35)
+        ..color = palette.primary.withValues(alpha: 0.32)
         ..strokeWidth = 1.4,
     );
     canvas.drawCircle(
       Offset(selX, selY),
-      7,
-      Paint()..color = palette.primary.withValues(alpha: 0.25),
+      8,
+      Paint()..color = palette.primary.withValues(alpha: 0.22),
     );
-    canvas.drawCircle(Offset(selX, selY), 4.5, Paint()..color = Colors.white);
-    canvas.drawCircle(Offset(selX, selY), 3, Paint()..color = palette.primaryDark);
+    canvas.drawCircle(Offset(selX, selY), 5, Paint()..color = Colors.white);
+    canvas.drawCircle(
+        Offset(selX, selY), 3.2, Paint()..color = palette.primaryDark);
   }
 
   @override

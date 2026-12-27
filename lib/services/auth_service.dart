@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
 import 'package:crypto/crypto.dart';
-import 'package:http/http.dart' as http;
 import '../models/models.dart';
 import 'storage_service.dart';
 
@@ -14,9 +13,6 @@ class AuthResult {
 }
 
 class AuthService {
-  static const demoEmail = 'ananya@velvetcart.in';
-  static const demoPassword = 'Velvet@2026';
-
   final StorageBackend _storage = StorageService.instance;
 
   String _generateSalt() {
@@ -27,37 +23,10 @@ class AuthService {
 
   String _hashPassword(String password, String salt) {
     List<int> digest = utf8.encode('$salt::$password');
-    // Stretched multi-round SHA-256 hash
     for (int i = 0; i < 1500; i++) {
       digest = sha256.convert(digest).bytes;
     }
     return base64UrlEncode(digest);
-  }
-
-  Future<void> ensureDemoUserExists() async {
-    final existing = await _storage.findUserByEmail(demoEmail);
-    if (existing != null) return;
-    final salt = _generateSalt();
-    final hash = _hashPassword(demoPassword, salt);
-    final demo = UserAccount(
-      id: 'user_demo_ananya',
-      name: 'Ananya Sharma',
-      email: demoEmail,
-      phone: '+91 98201 44512',
-      passwordHash: hash,
-      salt: salt,
-      styleVibe: 'Soft Glam & Chic',
-      themeKey: 'roseChampagne',
-      monthlyBudget: 18000,
-      savingsGoalName: 'Dyson Airwrap Fund',
-      savingsGoalAmount: 41900,
-      totalSaved: 9240,
-      avatarEmoji: '🌸',
-      pinEnabled: false,
-      pinCode: '2026',
-      createdAt: DateTime.now(),
-    );
-    await _storage.saveUser(demo);
   }
 
   Future<AuthResult> signUp({
@@ -66,7 +35,7 @@ class AuthService {
     required String password,
     String phone = '',
     String styleVibe = 'Soft Glam & Chic',
-    String avatarEmoji = '🎀',
+    String avatarEmoji = '✨',
   }) async {
     final cleanEmail = email.trim().toLowerCase();
     if (name.trim().length < 2) {
@@ -86,7 +55,7 @@ class AuthService {
     if (existing != null) {
       return const AuthResult(
           success: false,
-          error: 'An account with this email already exists. Try signing in!');
+          error: 'An account with this email already exists. Please sign in.');
     }
 
     final salt = _generateSalt();
@@ -101,23 +70,17 @@ class AuthService {
       styleVibe: styleVibe,
       themeKey: 'roseChampagne',
       monthlyBudget: 15000,
-      savingsGoalName: 'Dream Glow Splurge',
+      savingsGoalName: 'Dream Wishlist Fund',
       savingsGoalAmount: 25000,
-      totalSaved: 1250,
+      totalSaved: 0,
       avatarEmoji: avatarEmoji,
       pinEnabled: false,
-      pinCode: '2026',
+      pinCode: '',
       createdAt: DateTime.now(),
     );
 
     await _storage.saveUser(user);
     await _storage.setSessionUserId(user.id);
-    await _trySyncRemoteAuth('/api/auth/register', {
-      'name': user.name,
-      'email': user.email,
-      'password': password,
-      'styleVibe': user.styleVibe,
-    });
     return AuthResult(success: true, user: user);
   }
 
@@ -126,10 +89,15 @@ class AuthService {
     required String password,
   }) async {
     final cleanEmail = email.trim().toLowerCase();
+    if (cleanEmail.isEmpty || password.isEmpty) {
+      return const AuthResult(
+          success: false, error: 'Please enter both email and password.');
+    }
     final user = await _storage.findUserByEmail(cleanEmail);
     if (user == null) {
       return const AuthResult(
-          success: false, error: 'No VelvetCart account found for this email.');
+          success: false,
+          error: 'No account found for this email. Tap Create Account to join!');
     }
     final check = _hashPassword(password, user.salt);
     if (check != user.passwordHash) {
@@ -137,22 +105,32 @@ class AuthService {
           success: false, error: 'Incorrect password. Please try again.');
     }
     await _storage.setSessionUserId(user.id);
-    await _trySyncRemoteAuth('/api/auth/login', {
-      'email': cleanEmail,
-      'password': password,
-    });
     return AuthResult(success: true, user: user);
   }
 
-  Future<AuthResult> signInDemo() async {
-    await ensureDemoUserExists();
-    final demo = await _storage.findUserByEmail(demoEmail);
-    if (demo == null) {
-      return const AuthResult(
-          success: false, error: 'Unable to initialize demo account.');
-    }
-    await _storage.setSessionUserId(demo.id);
-    return AuthResult(success: true, user: demo);
+  Future<AuthResult> signInAsGuest() async {
+    final guestId = 'guest_${DateTime.now().millisecondsSinceEpoch}';
+    final guest = UserAccount(
+      id: guestId,
+      name: 'Guest Shopper',
+      email: 'guest@velvetcart.app',
+      phone: '',
+      passwordHash: '',
+      salt: '',
+      styleVibe: 'Chic & Minimal',
+      themeKey: 'roseChampagne',
+      monthlyBudget: 15000,
+      savingsGoalName: 'Wishlist Goal',
+      savingsGoalAmount: 20000,
+      totalSaved: 0,
+      avatarEmoji: 'V',
+      pinEnabled: false,
+      pinCode: '',
+      createdAt: DateTime.now(),
+    );
+    await _storage.saveUser(guest);
+    await _storage.setSessionUserId(guest.id);
+    return AuthResult(success: true, user: guest);
   }
 
   Future<AuthResult> resetPassword({
@@ -178,23 +156,5 @@ class AuthService {
 
   Future<void> signOut() async {
     await _storage.setSessionUserId(null);
-  }
-
-  Future<void> _trySyncRemoteAuth(
-      String path, Map<String, dynamic> payload) async {
-    try {
-      final base = await _storage.getApiBaseUrl();
-      if (base.isEmpty) return;
-      final uri = Uri.parse('${base.replaceAll(RegExp(r'/+$'), '')}$path');
-      await http
-          .post(
-            uri,
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode(payload),
-          )
-          .timeout(const Duration(seconds: 3));
-    } catch (_) {
-      // Offline / local mode gracefully ignores optional remote sync errors
-    }
   }
 }

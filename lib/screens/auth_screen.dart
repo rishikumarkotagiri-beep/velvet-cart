@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/app_state.dart';
-import '../services/auth_service.dart';
 import '../theme/velvet_theme.dart';
 import '../widgets/velvet_components.dart';
 
@@ -21,21 +20,18 @@ class _AuthScreenState extends State<AuthScreen> {
   String? _errorMsg;
 
   final _nameCtrl = TextEditingController();
-  final _emailCtrl = TextEditingController(text: AuthService.demoEmail);
+  final _emailCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
-  final _passwordCtrl = TextEditingController(text: AuthService.demoPassword);
+  final _passwordCtrl = TextEditingController();
 
   String _selectedVibe = 'Soft Glam & Chic';
-  String _selectedAvatar = '🌸';
 
   final List<String> _vibes = const [
     'Soft Glam & Chic',
-    'Clean Girl Aesthetic',
+    'Minimal Luxe',
     'Ethnic Royalty',
-    'Street Luxe',
+    'Street Style',
   ];
-
-  final List<String> _avatars = const ['🌸', '🎀', '💄', '🦋', '👑', '✨'];
 
   @override
   void dispose() {
@@ -60,7 +56,9 @@ class _AuthScreenState extends State<AuthScreen> {
             password: _passwordCtrl.text,
             phone: _phoneCtrl.text,
             styleVibe: _selectedVibe,
-            avatarEmoji: _selectedAvatar,
+            avatarEmoji: _nameCtrl.text.trim().isNotEmpty
+                ? _nameCtrl.text.trim()[0].toUpperCase()
+                : 'V',
           );
 
     if (!mounted) return;
@@ -72,12 +70,12 @@ class _AuthScreenState extends State<AuthScreen> {
     });
   }
 
-  Future<void> _demoLogin() async {
+  Future<void> _guestLogin() async {
     setState(() {
       _loading = true;
       _errorMsg = null;
     });
-    final res = await widget.state.signInDemo();
+    final res = await widget.state.signInAsGuest();
     if (!mounted) return;
     setState(() {
       _loading = false;
@@ -103,7 +101,7 @@ class _AuthScreenState extends State<AuthScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Reset VelvetCart Password',
+              'Reset Password',
               style: GoogleFonts.playfairDisplay(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
@@ -111,7 +109,7 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Enter your registered email and set a fresh password.',
+              'Enter your registered email and set a new password.',
               style: TextStyle(
                 color: widget.state.palette.textSecondary,
                 fontSize: 13,
@@ -200,8 +198,8 @@ class _AuthScreenState extends State<AuthScreen> {
                         borderRadius: BorderRadius.circular(22),
                         child: Image.asset(
                           'assets/images/app_icon.png',
-                          width: 78,
-                          height: 78,
+                          width: 76,
+                          height: 76,
                           fit: BoxFit.cover,
                         ),
                       ),
@@ -217,7 +215,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Your Chic Smart Shopping & Dupe Assistant',
+                      'Smart Price Comparison, Alerts & Beauty Dupes',
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -230,7 +228,6 @@ class _AuthScreenState extends State<AuthScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // Segmented Login / Sign Up Switch
                           Container(
                             padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
@@ -258,11 +255,6 @@ class _AuthScreenState extends State<AuthScreen> {
                                     onTap: () => setState(() {
                                       _isLogin = false;
                                       _errorMsg = null;
-                                      if (_emailCtrl.text ==
-                                          AuthService.demoEmail) {
-                                        _emailCtrl.clear();
-                                        _passwordCtrl.clear();
-                                      }
                                     }),
                                   ),
                                 ),
@@ -275,7 +267,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               controller: _nameCtrl,
                               textCapitalization: TextCapitalization.words,
                               decoration: const InputDecoration(
-                                labelText: 'Full Name',
+                                labelText: 'Your Name',
                                 hintText: 'e.g. Riya Kapoor',
                                 prefixIcon: Icon(Icons.person_outline_rounded),
                               ),
@@ -307,6 +299,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             obscureText: _obscure,
                             decoration: InputDecoration(
                               labelText: 'Password',
+                              hintText: 'Enter your password',
                               prefixIcon: const Icon(Icons.lock_outline_rounded),
                               suffixIcon: IconButton(
                                 icon: Icon(_obscure
@@ -320,7 +313,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           if (!_isLogin) ...[
                             const SizedBox(height: 14),
                             Text(
-                              'Pick Your Avatar & Style Vibe',
+                              'Style Preference',
                               style: GoogleFonts.plusJakartaSans(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
@@ -328,36 +321,6 @@ class _AuthScreenState extends State<AuthScreen> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              children: _avatars
-                                  .map(
-                                    (av) => GestureDetector(
-                                      onTap: () =>
-                                          setState(() => _selectedAvatar = av),
-                                      child: Container(
-                                        padding: const EdgeInsets.all(8),
-                                        decoration: BoxDecoration(
-                                          color: _selectedAvatar == av
-                                              ? p.primary.withValues(alpha: 0.16)
-                                              : p.softTint.withValues(alpha: 0.4),
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                          border: Border.all(
-                                            color: _selectedAvatar == av
-                                                ? p.primary
-                                                : Colors.transparent,
-                                          ),
-                                        ),
-                                        child: Text(av,
-                                            style:
-                                                const TextStyle(fontSize: 20)),
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                            ),
-                            const SizedBox(height: 10),
                             Wrap(
                               spacing: 8,
                               runSpacing: 6,
@@ -419,43 +382,27 @@ class _AuthScreenState extends State<AuthScreen> {
                             ),
                           ],
                           VelvetGradientButton(
-                            label: _isLogin
-                                ? 'Sign In to VelvetCart'
-                                : 'Create My Boutique Account',
+                            label: _isLogin ? 'Sign In' : 'Create Account',
                             icon: _isLogin
                                 ? Icons.login_rounded
-                                : Icons.auto_awesome,
+                                : Icons.person_add_alt_1_rounded,
                             palette: p,
                             loading: _loading,
                             onPressed: _submit,
                           ),
-                          const SizedBox(height: 12),
-                          OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: p.primaryDark,
-                              side: BorderSide(color: p.border),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
+                          const SizedBox(height: 8),
+                          TextButton(
+                            onPressed: _loading ? null : _guestLogin,
+                            child: Text(
+                              'Continue as Guest',
+                              style: GoogleFonts.plusJakartaSans(
+                                color: p.textSecondary,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
                               ),
-                              padding: const EdgeInsets.symmetric(vertical: 13),
-                            ),
-                            onPressed: _loading ? null : _demoLogin,
-                            icon: const Text('🌸', style: TextStyle(fontSize: 16)),
-                            label: const Text(
-                              'Instant 1-Tap Demo (Ananya Sharma)',
-                              style: TextStyle(fontWeight: FontWeight.w700),
                             ),
                           ),
                         ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      'Demo Credentials pre-filled • Secured with Salted SHA-256 Auth',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11,
-                        color: p.textSecondary,
                       ),
                     ),
                   ],
