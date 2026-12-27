@@ -569,20 +569,30 @@ class _SpendPlanTabState extends State<SpendPlanTab> {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: occasions.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 6),
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (ctx, i) {
               final occ = occasions[i];
               final sel = _selectedOccasion == occ;
-              return ChoiceChip(
-                label: Text(occ),
-                selected: sel,
-                selectedColor: p.primary,
-                labelStyle: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: sel ? Colors.white : p.textPrimary,
+              return GestureDetector(
+                onTap: () => setState(() => _selectedOccasion = occ),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: sel ? p.primary : p.softTint,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: sel ? p.primary : p.border),
+                  ),
+                  child: Text(
+                    occ,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: sel ? Colors.white : p.textPrimary,
+                    ),
+                  ),
                 ),
-                onSelected: (_) => setState(() => _selectedOccasion = occ),
               );
             },
           ),

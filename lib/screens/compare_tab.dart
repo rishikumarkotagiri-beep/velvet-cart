@@ -119,23 +119,35 @@ class _CompareTabState extends State<CompareTab> {
         ),
         const SizedBox(height: 14),
         SizedBox(
-          height: 40,
+          height: 38,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: _sections.length,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (ctx, i) {
               final active = _section == i;
-              return ChoiceChip(
-                label: Text(_sections[i]),
-                selected: active,
-                selectedColor: p.primary,
-                labelStyle: GoogleFonts.plusJakartaSans(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: active ? Colors.white : p.textPrimary,
+              return GestureDetector(
+                onTap: () => setState(() => _section = i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: active ? p.primary : p.softTint,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: active ? p.primary : p.border,
+                    ),
+                  ),
+                  child: Text(
+                    _sections[i],
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: active ? Colors.white : p.textPrimary,
+                    ),
+                  ),
                 ),
-                onSelected: (_) => setState(() => _section = i),
               );
             },
           ),
@@ -283,15 +295,32 @@ class _CompareTabState extends State<CompareTab> {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: categories.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 6),
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (ctx, i) {
                 final cat = categories[i];
                 final sel = _category == cat;
-                return FilterChip(
-                  label: Text(cat),
-                  selected: sel,
-                  selectedColor: p.softTint,
-                  onSelected: (_) => setState(() => _category = cat),
+                return GestureDetector(
+                  onTap: () => setState(() => _category = cat),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: sel ? p.softTint : Colors.white,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: sel ? p.primary : p.border,
+                      ),
+                    ),
+                    child: Text(
+                      cat,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: sel ? p.primaryDark : p.textPrimary,
+                      ),
+                    ),
+                  ),
                 );
               },
             ),

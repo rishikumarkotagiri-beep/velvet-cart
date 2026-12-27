@@ -138,19 +138,30 @@ class _GlowStudioTabState extends State<GlowStudioTab> {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: cats.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 6),
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (ctx, i) {
               final c = cats[i];
-              return ChoiceChip(
-                label: Text(c),
-                selected: _dupeCategory == c,
-                selectedColor: p.primary,
-                labelStyle: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: _dupeCategory == c ? Colors.white : p.textPrimary,
+              final sel = _dupeCategory == c;
+              return GestureDetector(
+                onTap: () => setState(() => _dupeCategory = c),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: sel ? p.primary : p.softTint,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: sel ? p.primary : p.border),
+                  ),
+                  child: Text(
+                    c,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: sel ? Colors.white : p.textPrimary,
+                    ),
+                  ),
                 ),
-                onSelected: (_) => setState(() => _dupeCategory = c),
               );
             },
           ),
